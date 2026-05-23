@@ -1,0 +1,33 @@
+sequenceDiagram
+    actor Thư as Thư thư
+    participant UI as RenewLoanUI
+    participant Service as CirculationService
+    participant Repo as LoanRepository
+    participant DB as Database
+
+    Thư->>UI: Nhập mã phiếu mượn
+    Thư->>UI: Nhập số ngày gia hạn
+    Thư->>UI: Nhập ngày tham chiếu
+    Thư->>UI: Bấm "Gia hạn"
+    
+    UI->>Service: renewLoan(loanId, renewDays, referenceDate)
+    
+    Service->>Repo: getLoanById(loanId)
+    Repo->>DB: SELECT * FROM loans WHERE loan_id = ?
+    DB-->>Repo: Loan record
+    Repo-->>Service: Loan object
+    
+    alt Phiếu không tồn tại
+        Service-->>UI: Exception: "Phiếu mượn không tồn tại"
+        UI-->>Thư: Hiển thị lỗi
+    else Phiếu tồn tại
+        Service->>Service: Tính ngày hạn mới = ngày hạn cũ + renewDays
+        Service->>Repo: updateLoan(loan)
+        Repo->>DB: UPDATE loans SET due_date = ? WHERE loan_id = ?
+        DB-->>Repo: Success
+        Repo-->>Service: true
+        
+        Service-->>UI: Success (ngày hạn mới)
+        UI-->>Thư: Hiển thị "Gia hạn thành công"
+        UI-->>Thư: Hiển thị hạn trả mới
+    end

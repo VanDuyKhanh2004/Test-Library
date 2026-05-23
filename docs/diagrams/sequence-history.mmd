@@ -1,0 +1,45 @@
+sequenceDiagram
+    actor Người as Người dùng (Admin/Librarian)
+    participant UI as HistoryUI
+    participant Service as HistoryService
+    participant LoanRepo as LoanRepository
+    participant DetailRepo as LoanDetailRepository
+    participant DB as Database
+
+    Người->>UI: Chọn tab "Lịch Sử"
+    UI->>UI: Hiển thị form tìm kiếm
+    
+    Người->>UI: Nhập mã độc giả hoặc mã phiếu
+    Người->>UI: Bấm "Tìm kiếm"
+    
+    UI->>Service: searchHistory(readerId hoặc loanId)
+    
+    alt Tìm kiếm theo mã độc giả
+        Service->>LoanRepo: getLoansByReaderId(readerId)
+        LoanRepo->>DB: SELECT * FROM loans WHERE reader_id = ?
+        DB-->>LoanRepo: List of Loans
+        LoanRepo-->>Service: List&lt;Loan&gt;
+    else Tìm kiếm theo mã phiếu
+        Service->>LoanRepo: getLoanById(loanId)
+        LoanRepo->>DB: SELECT * FROM loans WHERE loan_id = ?
+        DB-->>LoanRepo: Loan record
+        LoanRepo-->>Service: Loan object
+    end
+    
+    Service->>DetailRepo: getDetailsByLoanIds(loanIds)
+    DetailRepo->>DB: SELECT * FROM loan_details WHERE loan_id IN (?)
+    DB-->>DetailRepo: List of LoanDetails
+    DetailRepo-->>Service: List&lt;LoanDetail&gt;
+    
+    Service->>DB: SELECT * FROM fines (with loan_id filter)
+    DB-->>Service: List&lt;Fine&gt;
+    
+    Service-->>UI: List&lt;LoanRecord&gt; (với chi tiết sách, phạt)
+    
+    UI-->>Người: Hiển thị bảng lịch sử
+    UI-->>Người: Mỗi hàng: mã phiếu, độc giả, ngày mượn, hạn trả, ngày trả, phạt
+    
+    Người->>UI: Chọn một phiếu
+    UI->>Service: getLoanDetail(loanId)
+    Service-->>UI: Chi tiết phiếu (sách mượn, người lập, thư thư)
+    UI-->>Người: Hiển thị popup chi tiết

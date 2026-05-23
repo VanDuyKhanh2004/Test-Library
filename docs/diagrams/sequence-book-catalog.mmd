@@ -1,0 +1,62 @@
+sequenceDiagram
+    actor Admin as Quản trị viên (Admin)
+    participant UI as BookPanel
+    participant Service as BookCatalogService
+    participant Repo as BookRepository
+    participant DB as Database
+
+    Admin->>UI: Chọn tab "Sách"
+    UI->>Service: getAllBooks()
+    Service->>Repo: findAll()
+    Repo->>DB: SELECT * FROM books
+    DB-->>Repo: List of Books
+    Repo-->>Service: List&lt;Book&gt;
+    Service-->>UI: List&lt;Book&gt;
+    UI-->>Admin: Hiển thị bảng danh sách sách
+    
+    rect rgb(200, 150, 255)
+    note right of Admin: Tình huống: Tìm kiếm sách
+    Admin->>UI: Nhập từ khóa (tên, tác giả)
+    Admin->>UI: Bấm "Tra cứu"
+    UI->>Service: searchBooks(keyword, filter)
+    Service->>Repo: findByNameOrAuthor(keyword)
+    Repo->>DB: SELECT * FROM books WHERE title LIKE ? OR author LIKE ?
+    DB-->>Repo: Filtered Books
+    Repo-->>Service: List&lt;Book&gt;
+    Service-->>UI: Kết quả tìm kiếm
+    UI-->>Admin: Hiển thị kết quả
+    end
+    
+    rect rgb(150, 200, 255)
+    note right of Admin: Tình huống: Thêm sách mới
+    Admin->>UI: Bấm "Thêm mới"
+    UI->>UI: Hiển thị form nhập
+    Admin->>UI: Điền thông tin sách
+    Admin->>UI: Bấm "Thêm mới"
+    UI->>Service: createBook(bookData)
+    Service->>Service: Xác thực: mã sách không trùng
+    Service->>Repo: save(book)
+    Repo->>DB: INSERT INTO books VALUES (...)
+    DB-->>Repo: Success
+    Repo-->>Service: Saved book
+    Service-->>UI: Success
+    UI-->>Admin: Hiển thị "Đã tạo sách mới"
+    UI->>Service: getAllBooks()
+    Service-->>UI: Danh sách cập nhật
+    UI-->>Admin: Refresh bảng
+    end
+    
+    rect rgb(150, 255, 200)
+    note right of Admin: Tình huống: Cập nhật sách
+    Admin->>UI: Chọn sách từ bảng
+    UI->>UI: Load thông tin vào form
+    Admin->>UI: Chỉnh sửa thông tin
+    Admin->>UI: Bấm "Cập nhật"
+    UI->>Service: updateBook(bookId, bookData)
+    Service->>Repo: update(book)
+    Repo->>DB: UPDATE books SET ... WHERE book_id = ?
+    DB-->>Repo: Success
+    Repo-->>Service: Updated book
+    Service-->>UI: Success
+    UI-->>Admin: Hiển thị "Đã cập nhật sách"
+    end

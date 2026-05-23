@@ -1,0 +1,64 @@
+sequenceDiagram
+    actor Admin as Quản trị viên (Admin)
+    participant UI as ReaderPanel
+    participant Service as ReaderManagementService
+    participant Repo as ReaderRepository
+    participant DB as Database
+
+    Admin->>UI: Chọn tab "Độc Giả"
+    UI->>Service: getAllReaders()
+    Service->>Repo: findAll()
+    Repo->>DB: SELECT * FROM readers
+    DB-->>Repo: List of Readers
+    Repo-->>Service: List&lt;Reader&gt;
+    Service-->>UI: List&lt;Reader&gt;
+    UI-->>Admin: Hiển thị bảng danh sách độc giả
+    
+    rect rgb(200, 150, 255)
+    note right of Admin: Tình huống: Tìm kiếm độc giả
+    Admin->>UI: Nhập từ khóa (tên, mã độc giả)
+    Admin->>UI: Bấm "Tìm kiếm"
+    UI->>Service: searchReaders(keyword)
+    Service->>Repo: findByNameOrReaderId(keyword)
+    Repo->>DB: SELECT * FROM readers WHERE full_name LIKE ? OR reader_id LIKE ?
+    DB-->>Repo: Filtered Readers
+    Repo-->>Service: List&lt;Reader&gt;
+    Service-->>UI: Kết quả tìm kiếm
+    UI-->>Admin: Hiển thị kết quả
+    end
+    
+    rect rgb(150, 200, 255)
+    note right of Admin: Tình huống: Thêm độc giả mới
+    Admin->>UI: Bấm "Thêm mới"
+    UI->>UI: Hiển thị form nhập
+    Admin->>UI: Điền thông tin độc giả
+    Admin->>UI: (mã, tên, điện thoại, email, giới hạn mượn, trạng thái)
+    Admin->>UI: Bấm "Thêm mới"
+    UI->>Service: createReader(readerData)
+    Service->>Service: Xác thực: mã độc giả không trùng
+    Service->>Repo: save(reader)
+    Repo->>DB: INSERT INTO readers VALUES (...)
+    DB-->>Repo: Success
+    Repo-->>Service: Saved reader
+    Service-->>UI: Success
+    UI-->>Admin: Hiển thị "Đã tạo độc giả mới"
+    UI->>Service: getAllReaders()
+    Service-->>UI: Danh sách cập nhật
+    UI-->>Admin: Refresh bảng
+    end
+    
+    rect rgb(150, 255, 200)
+    note right of Admin: Tình huống: Cập nhật độc giả
+    Admin->>UI: Chọn độc giả từ bảng
+    UI->>UI: Load thông tin vào form
+    Admin->>UI: Chỉnh sửa thông tin
+    Admin->>UI: (ví dụ: trạng thái, giới hạn mượn)
+    Admin->>UI: Bấm "Cập nhật"
+    UI->>Service: updateReader(readerId, readerData)
+    Service->>Repo: update(reader)
+    Repo->>DB: UPDATE readers SET ... WHERE reader_id = ?
+    DB-->>Repo: Success
+    Repo-->>Service: Updated reader
+    Service-->>UI: Success
+    UI-->>Admin: Hiển thị "Đã cập nhật độc giả"
+    end

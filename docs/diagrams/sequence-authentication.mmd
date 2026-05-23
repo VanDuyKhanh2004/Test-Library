@@ -1,0 +1,44 @@
+sequenceDiagram
+    actor Người as Người dùng (Librarian/Admin)
+    participant UI as LoginDialog
+    participant Service as AuthenticationService
+    participant Repo as LibrarianRepository
+    participant DB as Database
+    participant App as MainApplication
+
+    Người->>UI: Mở ứng dụng
+    UI->>UI: Hiển thị LoginDialog
+    
+    Người->>UI: Nhập username
+    Người->>UI: Nhập password
+    Người->>UI: Bấm "Đăng nhập"
+    
+    UI->>Service: authenticate(username, password)
+    
+    Service->>Repo: findByUsername(username)
+    Repo->>DB: SELECT * FROM librarians WHERE username = ?
+    DB-->>Repo: Librarian record (hoặc null)
+    Repo-->>Service: Librarian object hoặc null
+    
+    alt Username không tồn tại
+        Service-->>UI: Exception: "Username không đúng"
+        UI-->>Người: Hiển thị lỗi "Tài khoản không tồn tại"
+        Người->>UI: Nhập lại
+    else Username tồn tại - kiểm tra password
+        Service->>Service: Kiểm tra password hash
+        
+        alt Password sai
+            Service-->>UI: Exception: "Password không đúng"
+            UI-->>Người: Hiển thị lỗi "Mật khẩu không đúng"
+            Người->>UI: Nhập lại
+        else Password đúng
+            Service->>Service: Tạo AuthenticatedSession
+            Service-->>UI: AuthenticatedSession (username, role, sessionId)
+            
+            UI->>App: Đóng LoginDialog
+            UI->>App: Truyền session
+            App->>App: Hiển thị MainFrame
+            App->>App: Load menu theo role (ADMIN/LIBRARIAN)
+            App-->>Người: Giao diện chính
+        end
+    end
